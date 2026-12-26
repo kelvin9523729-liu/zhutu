@@ -29,6 +29,7 @@
   </div>
 </header>
 <nav id="tools" aria-label="繪圖工具"></nav>
+<button id="ver" data-act="version" title="版本紀錄"></button>
 <aside id="lib">
   <div class="tabs" id="libtabs"><button data-lib="furn">家具</button><button data-lib="open">門窗牆</button><button data-lib="style">風格屋頂</button></div>
   <div id="libbody"></div>
@@ -36,6 +37,7 @@
 <main id="stage">
   <svg id="plan" tabindex="0" aria-label="平面圖畫布"><defs><pattern id="gs" patternUnits="userSpaceOnUse"><path fill="none" stroke="#e9eeea"/></pattern><pattern id="gb" patternUnits="userSpaceOnUse"><path fill="none" stroke="#dbe3dd"/></pattern></defs><rect id="g1" width="100%" height="100%" fill="url(#gs)"/><rect id="g2" width="100%" height="100%" fill="url(#gb)"/><g id="world"></g><g id="over"></g></svg>
   <div id="v3" hidden><div id="v3bar"></div><div id="pad" hidden></div><canvas id="mini" width="180" height="140" hidden></canvas></div>
+  <div id="pos"></div>
   <div id="floors"></div>
   <div id="qbar" hidden></div>
   <div id="zoom"><button data-act="zin" aria-label="放大">＋</button><button data-act="fit" aria-label="符合畫面">全圖</button><button data-act="zout" aria-label="縮小">－</button></div>
@@ -46,8 +48,7 @@
   <div class="tabs" id="sidetabs"><button data-side="prop">屬性</button><button data-side="check">設計檢查</button><button data-side="qty">數量表</button></div>
   <div id="sidebody"></div>
 </aside>
-<footer id="stat"><span id="hint"></span><span id="pos"></span><span id="sum"></span><button id="ver" data-act="version" title="版本紀錄"></button></footer>
-<div id="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M18.5 14.5v3M8 7a6 6 0 0 1 9-1.5M17.5 2.5v3.3h-3.3"/></svg><b>請把手機轉橫</b><p>橫式畫面較寬，畫圖和看立體都更清楚。<br>畫面沒有跟著轉也沒關係，按「翻轉成橫式」就可以。</p><button class="go" data-act="spin">翻轉成橫式</button><button class="no">先用直式</button></div>
+<footer id="stat"><span id="hint"></span><span id="sum"></span></footer>
 <dialog id="dlg"></dialog>
 <div id="printbox"></div>
 <input type="file" id="fjson" accept=".json,application/json" hidden><input type="file" id="fimg" accept="image/*" hidden>
