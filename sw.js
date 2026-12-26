@@ -3,7 +3,7 @@
 importScripts('js/version.js');
 const CACHE = 'zhutu-' + VERSION, FONTS = 'zhutu-fonts', WAIT = 4000;
 const FILES = ['./', 'manifest.json', 'css/app.css', 'vendor/three.min.js', 'vendor/barlow-500.woff2', 'vendor/barlow-600.woff2',
-  'js/version.js', 'js/flip.js', 'js/geo.js', 'js/catalog.js', 'js/rules.js', 'js/templates.js', 'js/plan.js', 'js/cine.js', 'js/scene.js', 'js/view3d.js', 'js/store.js', 'js/app.js', 'js/pwa.js',
+  'js/version.js', 'js/flip.js', 'js/geo.js', 'js/catalog.js', 'js/rules.js', 'js/templates.js', 'js/plan.js', 'js/cine.js', 'js/scene.js', 'js/view3d.js', 'js/bot.js', 'js/show.js', 'js/store.js', 'js/app.js', 'js/pwa.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
