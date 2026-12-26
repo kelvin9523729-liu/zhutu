@@ -190,20 +190,21 @@ const V3 = {
   },
   ray(e) { const r = Flip.rect(V3.R.domElement), c = new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((Flip.x(e) - r.left) / r.width * 2 - 1, 1 - (Flip.y(e) - r.top) / r.height * 2), V3.cam); return c; },
   input(cv) {
-    const P = new Map(); let drag = null, pinch = 0, mid = null, moved = 0;
+    const P = new Map(); let drag = null, pinch = 0, mid = null, moved = 0, multi = false; // multi：這次碰觸用過兩指
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerdown', e => {
-      cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [Flip.x(e), Flip.y(e)]); moved = 0; drag = null; if (V3.mode !== 'orbit' || e.button || e.shiftKey || P.size > 1 || V3.panning()) return;
-      const h = V3.hit(e); if (h) { const { o, p } = h; drag = { o, pl: new THREE.Plane(new THREE.Vector3(0, 1, 0), -p.y), dx: o.position.x - p.x, dz: o.position.z - p.z }; V3.cb.select(o.userData.id); }
+      cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [Flip.x(e), Flip.y(e)]); moved = 0; drag = null; multi = P.size > 1; if (V3.mode !== 'orbit' || e.button || e.shiftKey || P.size > 1 || V3.panning()) return;
+      const h = V3.hit(e); if (h && V3.cb.has(h.o.userData.id)) { const { o, p } = h; drag = { o, pl: new THREE.Plane(new THREE.Vector3(0, 1, 0), -p.y), dx: o.position.x - p.x, dz: o.position.z - p.z }; }
     });
     cv.addEventListener('pointermove', e => {
       const p = P.get(e.pointerId); if (!p) return; const dx = Flip.x(e) - p[0], dy = Flip.y(e) - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [Flip.x(e), Flip.y(e)]); V3.dirty = true;
       if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (V3.mode === 'orbit') { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) { V3.zoom(pinch / d); V3.pan(m[0] - mid[0], m[1] - mid[1]); } pinch = d; mid = m; } return; }
-      if (drag) { if (moved < 5) return; const q = new THREE.Vector3(); if (V3.ray(e).ray.intersectPlane(drag.pl, q)) V3.R.shadowMap.needsUpdate = true, V3.cb.drag(drag.o.userData.id, (q.x + drag.dx) * 100, (q.z + drag.dz) * 100); return; }
+      if (moved < Tap.slop(e) && P.size === 1) return; if (drag) { const q = new THREE.Vector3(); if (V3.ray(e).ray.intersectPlane(drag.pl, q)) V3.R.shadowMap.needsUpdate = true, V3.cb.drag(drag.o.userData.id, (q.x + drag.dx) * 100, (q.z + drag.dz) * 100); return; }
       if (V3.mode === 'walk') { V3.wa += dx * .004; V3.wp = Math.max(-1.2, Math.min(1.2, V3.wp + dy * .004)); return; }
       if (e.buttons & 6 || e.shiftKey || V3.panning()) V3.pan(dx, dy); else { V3.th -= dx * .006; V3.ph = Math.max(.02, Math.min(1.54, V3.ph - dy * .006)); }
     });
-    const up = e => { if (!P.delete(e.pointerId)) return; pinch = 0; if (drag && moved >= 5) V3.cb.drop(); else if (!drag && moved < 5 && V3.mode === 'orbit') { const h = V3.panning() && !e.button && V3.hit(e); V3.cb.select(h ? h.o.userData.id : null); } drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    const up = e => { if (!P.delete(e.pointerId)) return; pinch = 0; const tap = moved < Tap.slop(e) && e.type === 'pointerup';
+      if (drag) { if (!tap) V3.cb.drop(); } else if (tap && !e.button && V3.mode === 'orbit' && !P.size && !multi) { const h = V3.hit(e), two = Tap.two(e); V3.cb.select(h && two ? h.o.userData.id : null); if (h && !two) V3.cb.tip(); } drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); if (V3.mode === 'orbit') V3.zoom(Math.exp(e.deltaY * .0011)); }, { passive: false });
   },
   /* 平移視角：dx、dy 為螢幕像素，畫面會跟著指標走 */

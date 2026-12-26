@@ -17,3 +17,8 @@ const Flip = (() => {
     rect(el) { const r = el.getBoundingClientRect(); return on ? { left: r.top, right: r.bottom, top: innerWidth - r.right, bottom: innerWidth - r.left, width: r.height, height: r.width } : r; }
   };
 })();
+/* 防誤觸：連點兩下才選取。slop 是手指或滑鼠點擊時允許的晃動距離（像素） */
+const Tap = {
+  t: 0, x: 0, y: 0, slop: e => e.pointerType === 'touch' ? 12 : 5,
+  two(e) { const n = performance.now(), x = Flip.x(e), y = Flip.y(e), ok = n - Tap.t < 500 && Math.hypot(x - Tap.x, y - Tap.y) < (e.pointerType === 'touch' ? 32 : 10); Tap.t = ok ? 0 : n; Tap.x = x; Tap.y = y; return ok; }
+};

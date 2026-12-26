@@ -162,9 +162,10 @@ plan.addEventListener('pointerdown', e => {
   if (e.button === 1 || space || tool === 'pan') { e.preventDefault(); return pan(); } if (e.button === 2) { cancel(); return; }
   if (tool === 'select') {
     const h = e.target.closest('[data-h]'), t = e.target.closest('[data-id]');
-    if (h) { const { k, o } = picked()[0]; down = { t: 'h', h: h.dataset.h, k, o, s: clone(o), p }; return; }
-    if (t) { const id = t.dataset.id; if (e.shiftKey) { select(id, true); return; } select(id); const P = picked(); down = { t: 'move', p, m: 0, P: P.map(x => ({ ...x, s: clone(x.o) })), join: P.length === 1 && P[0].k === 'walls' ? joined(P[0].o) : null }; return; }
-    if (e.shiftKey) { draft = { t: 'box', a: p }; down = { t: 'box' }; return; } pan(); down.click = p; return;
+    const on = held(p, e), tiny = on && h && h.dataset.h !== 'rot' && e.pointerType === 'touch' && Math.min(on.w, on.d) * view.s < 40;
+    if (h && !tiny) { const { k, o } = picked()[0]; down = { t: 'h', h: h.dataset.h, k, o, s: clone(o), p }; return; }
+    if (t || on) { const id = t && t.dataset.id; if (id && e.shiftKey) { select(id, true); return; } if (!on && !sel.includes(id)) { pan(); down.tap = { id }; return; } const P = picked(); down = { t: 'move', p, m: 0, P: P.map(x => ({ ...x, s: clone(x.o) })), join: P.length === 1 && P[0].k === 'walls' ? joined(P[0].o) : null, tap: id && !sel.includes(id) ? { id } : null }; return; }
+    if (e.shiftKey) { draft = { t: 'box', a: p }; down = { t: 'box' }; return; } pan(); down.tap = { p }; return;
   }
   if (tool === 'wall') { const s = snap(...p, draft && draft.a); if (draft) addWall(draft.a, s); else draft = { t: 'wall', a: s }; typed = ''; overlay(); return; }
   if (tool === 'room') { draft = { t: 'room', a: snap(...p) }; down = { t: 'room' }; return; }
@@ -178,11 +179,11 @@ plan.addEventListener('pointermove', e => {
   if (ptrs.size === 2 && pin) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = Flip.rect(plan); zoomAt(d / pin, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pin = d; return; }
   const p = pt(e); cur = p; $('#pos').textContent = `X ${Math.round(p[0])}　Y ${Math.round(p[1])} cm`;
   if (!down) { if (tool === 'wall' || tool === 'dim') { const s = snap(...p, draft && !draft.b && draft.a); if (draft && !draft.b) draft.end = s; overlay(); } else if (tool === 'room') { snap(...p); overlay(); } else if (tool === 'open') { ghost = ghostOpen(p); overlay(); } return; }
-  if (down.t === 'pan') { const dx = Flip.x(e) - down.x, dy = Flip.y(e) - down.y; down.m += Math.abs(dx) + Math.abs(dy); fit.moved = 1; view.x = down.v.x - dx / view.s; view.y = down.v.y - dy / view.s; place(); return; }
+  if (down.t === 'pan') { const dx = Flip.x(e) - down.x, dy = Flip.y(e) - down.y; down.m = Math.max(down.m, Math.hypot(dx, dy)); if (down.tap && down.m < Tap.slop(e)) return; fit.moved = 1; view.x = down.v.x - dx / view.s; view.y = down.v.y - dy / view.s; place(); return; }
   if (down.t === 'box') { draft.end = p; overlay(); return; } if (down.t === 'room') { draft.end = snap(...p); overlay(); return; }
   const dx = p[0] - (down.p || p)[0], dy = p[1] - (down.p || p)[1];
   if (down.t === 'move') {
-    down.m = Math.max(down.m, Math.hypot(dx, dy) * view.s); if (down.m < 4) return; const g = v => snapOn ? Math.round(v / grid) * grid : round(v), many = down.P.length > 1;
+    down.m = Math.max(down.m, Math.hypot(dx, dy) * view.s); if (down.m < (down.lim = Tap.slop(e))) return; const g = v => snapOn ? Math.round(v / grid) * grid : round(v), many = down.P.length > 1;
     if (many && down.P.some(x => x.k === 'walls')) { const mx = g(dx), my = g(dy); for (const { k, o, s } of down.P) if (k === 'walls' || k === 'dims') { o.x1 = s.x1 + mx; o.x2 = s.x2 + mx; o.y1 = s.y1 + my; o.y2 = s.y2 + my; } else if (k !== 'opens') { o.x = s.x + mx; o.y = s.y + my; } return draw(); }
     for (const { k, o, s } of down.P) {
       if (k === 'items') { o.x = many ? s.x + g(dx) : g(s.x + dx); o.y = many ? s.y + g(dy) : g(s.y + dy); if (!many) wallSnap(o); }
@@ -206,12 +207,20 @@ function handle(p, free) {
   else if (k === 'dims') { const t = snap(...p), i = h[1]; o['x' + i] = t[0]; o['y' + i] = t[1]; }
   else { const w = F().walls.find(w => w.id === o.wall), L = G.len(w), t = Math.max(0, Math.min(L, Math.round(G.proj(w, ...p).t / 5) * 5)); let a = s.p - s.w / 2, b = s.p + s.w / 2; if (h === 'o1') a = Math.min(t, b - 40); else b = Math.max(t, a + 40); o.w = b - a; o.p = (a + b) / 2; }
 }
+/* 按在已選取的家具範圍內就算抓住它，不會被疊在上面或旁邊的物件搶走 */
+const held = (p, e) => { const m = (e.pointerType === 'touch' ? 10 : 0) / view.s; const h = picked().find(({ k, o }) => { if (k !== 'items') return false; const a = o.rot * Math.PI / 180, x = p[0] - o.x, y = p[1] - o.y; return Math.abs(x * Math.cos(a) + y * Math.sin(a)) <= o.w / 2 + m && Math.abs(y * Math.cos(a) - x * Math.sin(a)) <= o.d / 2 + m; }); return h && h.o; };
+let tips = 0; const tapTip = () => { if (tips > 2) return; const at = Tap.t; setTimeout(() => { if (Tap.t === at) { tips++; toast('連點兩下才會選取'); } }, 520); };
 function up(e) {
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pin = null; const d = down; down = null; if (!d) return;
-  if (d.t === 'pan') { if (d.click && d.m < 5) { sel = []; const r = G.faceAt(rooms, ...d.click); face = null; if (r) { if (r.label) sel = [r.label.id]; else face = d.click; side = 'prop'; } panels(); } overlay(); return; }
+  if (d.tap && d.m < Tap.slop(e) && e.type === 'pointerup') { // 點一下只取消選取，連點兩下才選取
+    if (!Tap.two(e)) { if (sel.length || face) { sel = []; face = null; panels(); } if (d.tap.id) tapTip(); }
+    else if (d.tap.id) select(d.tap.id);
+    else { sel = []; face = null; const r = G.faceAt(rooms, ...d.tap.p); if (r) { if (r.label) sel = [r.label.id]; else face = d.tap.p; side = 'prop'; } panels(); }
+  }
+  if (d.t === 'pan') { overlay(); return; }
   if (d.t === 'box') { const b = G.bbox([draft.a, draft.end || draft.a]), f = F(), inb = (x, y) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; draft = null; sel = [...f.items.filter(o => inb(o.x, o.y)), ...f.walls.filter(w => inb(w.x1, w.y1) && inb(w.x2, w.y2)), ...f.labels.filter(o => inb(o.x, o.y)), ...f.texts.filter(o => inb(o.x, o.y))].map(o => o.id); overlay(); panels(); return; }
   if (d.t === 'room') { const [x1, y1] = draft.a, [x2, y2] = draft.end || draft.a; draft = null; if (Math.abs(x2 - x1) > 40 && Math.abs(y2 - y1) > 40) { const n = [[x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]]; n.forEach(c => pushWall(...c)); if (wallK === 'e') { wallK = 'i'; toast('外牆完成，接下來會畫隔間牆'); } commit(); } else overlay(); return; }
-  if (d.t === 'move' && d.m < 4) { overlay(); return; } commit();
+  if (d.t === 'move' && d.m < (d.lim || 5)) { overlay(); return; } commit();
 }
 plan.addEventListener('pointerup', up); plan.addEventListener('pointercancel', up); plan.addEventListener('contextmenu', e => e.preventDefault());
 plan.addEventListener('dblclick', e => { if (tool === 'wall') cancel(); });
@@ -277,7 +286,7 @@ function sheetDraw() { const m = Plan.fit(doc, fi, layers); dlg('A3 出圖', `<d
 /* ---------- 左側資料庫 ---------- */
 const I = { select: 'M5 3l14 8-6 2-3 6z', pan: 'M12 3v18M3 12h18M12 3l-3 3m3-3l3 3M12 21l-3-3m3 3l3-3M3 12l3-3m-3 3l3 3M21 12l-3-3m3 3l-3 3', wall: 'M3 7h18v10H3zM3 12h18M9 7v5M15 12v5', room: 'M4 5h16v14H4z', open: 'M5 20V5h2M7 20h12M7 5a13 13 0 0 1 12 15', dim: 'M4 7v10M20 7v10M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3', text: 'M5 6h14M12 6v13', calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', lib: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', side: 'M4 6h16M4 12h16M4 18h10' };
 const TOOLS = [['select', '選取', 'V'], ['pan', '移動', 'H'], ['wall', '畫牆', 'W'], ['room', '矩形', 'B'], ['open', '門窗', 'O'], ['dim', '標尺寸', 'D'], ['text', '文字', 'T']];
-const HINT = { select: '點選物件可移動、旋轉、縮放；拖曳空白處平移，Shift＋拖曳框選', pan: '拖曳移動畫面，滾輪縮放', wall: '點一下起點、再點終點；畫線時直接輸入數字＋Enter 指定長度，Esc 結束', room: '拖曳拉出一個矩形空間', open: '在左側選門窗款式，移到牆上點一下放置', dim: '依序點兩個點，再點一下決定標註線位置', text: '點一下放置文字' };
+const HINT = { select: '連點兩下選取物件，選取後可移動、旋轉、縮放；拖曳可平移畫面，Shift＋拖曳框選', pan: '拖曳移動畫面，滾輪縮放', wall: '點一下起點、再點終點；畫線時直接輸入數字＋Enter 指定長度，Esc 結束', room: '拖曳拉出一個矩形空間', open: '在左側選門窗款式，移到牆上點一下放置', dim: '依序點兩個點，再點一下決定標註線位置', text: '點一下放置文字' };
 function setTool(t) {
   if (mode === 'orbit' && (t === 'select' || t === 'pan')) { V3.tool = t; if (t === 'pan') { sel = []; face = null; } panels(); overlay(); return; }
   tool = t; draft = null; ghost = null; typed = ''; snap.pt = null; if (t !== 'select') { sel = []; face = null; } if (mode !== 'plan' && t !== 'select') setMode('plan'); if (t === 'wall' || t === 'room' || t === 'open') lib = 'open'; panels(); overlay(); }
@@ -335,7 +344,7 @@ function nudge3(sx, sy, step) { // 依目前視角換算方向；放開時才寫
   for (const o of S) { o.x += ax * step; o.y += ay * step; show3(o); }
 }
 function show3(o) { V3.ring.material.color.set(zoneMode === 'off' || Zone.check(rooms, o).ok ? '#1f9d63' : '#e02a10'); const g = V3.items.get(o.id); if (g) { g.position.x = o.x / 100; g.position.z = o.y / 100; } V3.R.shadowMap.needsUpdate = true; V3.mark(); }
-function status() { const inn = rooms.filter(r => r.use !== 'out').reduce((s, r) => s + r.area, 0); $('#hint').textContent = mode === 'plan' ? HINT[tool] : mode === 'orbit' ? (sel3().length ? '拖曳家具或按方向鍵移動（Shift 一次 10 cm），R 旋轉，Esc 取消選取' : V3.tool === 'pan' ? '拖曳或按方向鍵移動視角，滾輪縮放；點一下家具可選取' : '拖曳旋轉、滾輪縮放，按 H 或右鍵拖曳可移動視角；直接拖家具可移動位置') : '按住 Shift 走快一點'; $('#sum').textContent = `${F().name} 室內 ${(inn / PING).toFixed(1)} 坪（${inn.toFixed(1)} m²）　${mode === 'plan' ? Math.round(view.s * 100) + '%' : ''}`; }
+function status() { const inn = rooms.filter(r => r.use !== 'out').reduce((s, r) => s + r.area, 0); $('#hint').textContent = mode === 'plan' ? HINT[tool] : mode === 'orbit' ? (sel3().length ? '拖曳家具或按方向鍵移動（Shift 一次 10 cm），R 旋轉，Esc 取消選取' : V3.tool === 'pan' ? '拖曳或按方向鍵移動視角，滾輪縮放；連點兩下選取家具' : '拖曳旋轉、滾輪縮放，按 H 或右鍵拖曳可移動視角；連點兩下選取家具後可拖曳移動') : '按住 Shift 走快一點'; $('#sum').textContent = `${F().name} 室內 ${(inn / PING).toFixed(1)} 坪（${inn.toFixed(1)} m²）　${mode === 'plan' ? Math.round(view.s * 100) + '%' : ''}`; }
 function panels() { drawBar(); drawLib(); drawSide(); drawSel3(); status(); }
 
 const zoneNote = o => { const z = Zone.check(rooms, o); return ZONES[o.type] ? `<p class="note ${z.ok ? '' : 'wrong'}">${z.ok ? (z.r ? `位於「${esc(z.r.name)}」，擺放合理。` : '') : `${z.hard ? `不適合放在「${esc(z.r.name)}」` : '目前在室外'}，可放：${Zone.allow(o.type)}。`}</p>${z.ok ? '' : '<div class="btns"><button class="b pri" data-act="autozone">自動移到合適空間</button></div>'}` : ''; };
@@ -354,7 +363,7 @@ function calcRun() {
 
 /* ---------- 檢視切換 ---------- */
 function setMode(m) {
-  if (m !== 'plan' && !V3.init(($('#v3').hidden = false, $('#v3')), { select: id => select(id), drag(id, x, y) { const o = F().items.find(i => i.id === id); if (!o) return; o.x = Math.round(x / grid) * grid; o.y = Math.round(y / grid) * grid; wallSnap(o); show3(o); }, drop: commit, walk: mini })) { $('#v3').hidden = true; toast('這個瀏覽器不支援 WebGL，無法顯示立體'); return; }
+  if (m !== 'plan' && !V3.init(($('#v3').hidden = false, $('#v3')), { select: id => select(id), has: id => sel.includes(id), tip: tapTip, drag(id, x, y) { const o = F().items.find(i => i.id === id); if (!o) return; o.x = Math.round(x / grid) * grid; o.y = Math.round(y / grid) * grid; wallSnap(o); show3(o); }, drop: commit, walk: mini })) { $('#v3').hidden = true; toast('這個瀏覽器不支援 WebGL，無法顯示立體'); return; }
   const was = mode; if (was === 'plan' && m !== 'plan') Cine.roll(); mode = m; draft = null; ghost = null; V3.keys = {}; if (m === 'walk') sel = []; if (tool !== 'select') tool = 'select'; plan.style.display = m === 'plan' ? '' : 'none'; $('#v3').hidden = m === 'plan'; $('#pad').hidden = $('#mini').hidden = m !== 'walk'; $('#zoom').hidden = m === 'walk';
   if (m !== 'plan') { V3.mode = m; V3.size(); } render(); if (m === 'orbit' && (was === 'plan' && !V3.seen || V3.seen !== doc.name)) { V3.home(); V3.seen = doc.name; } if (m === 'walk') { V3.enter(); mini(); } if (m === 'plan' && was !== 'plan' && !fit.moved) fit(); panels(); overlay();
 }
