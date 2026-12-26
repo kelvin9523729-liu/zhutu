@@ -1,6 +1,6 @@
 /* 3D：環繞檢視與走進室內。公尺 = 公分 / 100，平面 y 對應 3D 的 z。 */
 const V3 = {
-  ready: false, mode: 'orbit', cut: 60, all: true, hour: 16, keys: {}, th: -.65, ph: .95, r: 16, tx: 0, ty: 0, tz: 0, dirty: true,
+  ready: false, mode: 'orbit', cut: 60, all: true, hour: 16, keys: {}, th: -.65, ph: .95, r: 16, tx: 0, ty: 0, tz: 0, dirty: true, para: false, D: 16,
   init(el, cb) {
     if (V3.ready) return true; if (!window.THREE) return false;
     try { V3.R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch (e) { return false; }
@@ -11,7 +11,7 @@ const V3 = {
     const g = V3.gnd = new THREE.Mesh(new THREE.CircleGeometry(170, 64).rotateX(-Math.PI / 2)); g.position.y = -.17; g.receiveShadow = true; V3.S.add(g);
     V3.ring = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#d2562b', depthTest: false })); V3.ring.renderOrder = 9; V3.O = new THREE.Scene(); V3.O.add(V3.ring); Cine.can = Cine.ok(R); V3.setCine(Cine.on);
     new ResizeObserver(V3.size).observe(el); V3.ready = true; V3.size(); V3.input(R.domElement);
-    let last = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (el.hidden) return; if (V3.mode === 'walk') V3.step(dt); 
+    let last = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (el.hidden) return; if (V3.mode === 'walk') V3.step(dt); if (Show.on) Show.tick(dt);
       if (V3.dirty) { V3.dirty = false; V3.pace(t); V3.draw(); } else if (Cine.scale < 1 && t - V3.tm > 180) { Cine.scale = 1; V3.draw(); } // 停下來後補一張完整畫質
       else if (Cine.moving && Cine.out && t - V3.ft > 30) { V3.ft = t; Cine.frame(); V3.mark2(); } // 只更新飄落物
     }; requestAnimationFrame(loop);
@@ -21,7 +21,7 @@ const V3 = {
     Cine.on = v && Cine.can; V3.R.shadowMap.type = Cine.on ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; if (V3.gnd.material) V3.gnd.material.dispose(); V3.gnd.material = Cine.on ? Cine.std({ color: '#7f9468' }, 'ground') : new THREE.MeshLambertMaterial({ color: '#c2c8b4' });
     if (!Cine.on) { Cine.off(); Cine.free(); } return Cine.on === v;
   },
-  draw() { const { R } = V3; V3.place(); if (Cine.on) Cine.render(); else { R.setRenderTarget(null); R.render(V3.S, V3.cam); } V3.mark2(); },
+  draw() { const { R } = V3; V3.place(); if (Cine.on) Cine.render(); else { R.setRenderTarget(null); R.render(V3.S, V3.cam); } V3.mark2(); if (Show.on) Show.labels(); },
   ft: 0,
   mark2() { const { R } = V3; if (V3.ring.visible) { R.autoClear = false; R.clearDepth(); R.render(V3.O, V3.cam); R.autoClear = true; } },
   tm: 0, avg: 20, q: 1,
@@ -85,7 +85,7 @@ const V3 = {
     const low = one && fi ? doc.floors[fi - 1] : null, ups = low ? low.items.filter(o => /^stair/.test(o.type)) : [], base = ups.length ? low.h / 100 + .02 : 0; y = V3.base = base;
     const cutM = V3.lam({ color: st.cut, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
     doc.floors.forEach((f, i) => {
-      if (one && i !== fi) return; const top = one || i === doc.floors.length - 1, F = new THREE.Group(); F.position.y = y; if (i === fi) V3.y = y; y += f.h / 100 + .02; V3.G.add(F); if (one) for (const o of ups) put(F, o, low.h, low.h, -base);
+      if (one && i !== fi) return; const top = one || i === doc.floors.length - 1, F = new THREE.Group(); F.userData.fi = i; F.position.y = y; if (i === fi) V3.y = y; y += f.h / 100 + .02; V3.G.add(F); if (one) for (const o of ups) put(F, o, low.h, low.h, -base);
       const H = top && !walk && !roofOn ? f.h * V3.cut / 100 : f.h, R = G.faces(f);
       for (const r of R) {
         if (i && r.use === 'stair') continue;
@@ -104,7 +104,7 @@ const V3 = {
       }
       if (top && roofOn) V3.roof(doc.roof, f, y, st);
     });
-    const b = G.wallBox(doc.floors[one ? fi : 0]) || { x0: 0, y0: 0, x1: 800, y1: 600 }; V3.box0 = b; V3.H = y; V3.light(); V3.mark(); V3.dirty = true;
+    const b = G.wallBox(doc.floors[one ? fi : 0]) || { x0: 0, y0: 0, x1: 800, y1: 600 }; V3.box0 = b; V3.H = y; V3.light(); V3.mark(); if (Show.on) Show.after(); V3.dirty = true;
   },
   sky(top, low) { // 天空漸層
     const c = V3.skyC ||= Object.assign(document.createElement('canvas'), { width: 4, height: 256 }), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, top); g.addColorStop(.62, low); g.addColorStop(1, low); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
@@ -116,12 +116,12 @@ const V3 = {
     V3.sun.color.set('#fff6e6').lerp(new THREE.Color('#ff9d5c'), Math.max(0, low - .3)); V3.sun.intensity = 1 + el * 1.3; const hz = new THREE.Color('#e3ecea').lerp(new THREE.Color('#f3cfae'), Math.max(0, low - .3)); if (Cine.on) { Cine.light(el); V3.dirty = true; return; } V3.S.background = V3.sky('#a9cbdc', '#' + hz.getHexString()); V3.S.fog = new THREE.Fog(hz, 45, 130); V3.dirty = true;
   },
   wall(F, f, w, H, st, cutM) {
-    if (w.k === 'l') return; const L = G.len(w), [e0, e1] = G.ext(f, w), gr = new THREE.Group(); gr.position.set(w.x1 / 100, 0, w.y1 / 100); gr.rotation.y = -Math.atan2(w.y2 - w.y1, w.x2 - w.x1); F.add(gr);
+    if (w.k === 'l') return; const L = G.len(w), [e0, e1] = G.ext(f, w), gr = new THREE.Group(); gr.userData.wall = w.k; gr.position.set(w.x1 / 100, 0, w.y1 / 100); gr.rotation.y = -Math.atan2(w.y2 - w.y1, w.x2 - w.x1); F.add(gr);
     const add = (m, x0, x1, y0, y1, d, z = 0, sh = true) => { if (x1 - x0 < .3 || y1 - y0 < .3) return; const o = new THREE.Mesh(V3.box, m); o.scale.set((x1 - x0) / 100, (y1 - y0) / 100, d / 100); o.position.set((x0 + x1) / 200, (y0 + y1) / 200, z / 100); o.castShadow = sh; o.receiveShadow = true; gr.add(o); return o; };
     const dk = V3.mat('#3b4446', 'dark'), gl = V3.mat('#glass'), E = [], tz = w.t / 200;
     if (w.k === 'r') { const h = w.h || 110, n = Math.max(1, Math.round(L / 13)); add(dk, 0, L, h - 4, h, 5); add(dk, 0, L, 8, 11, 3); for (let i = 0; i <= n; i++) add(dk, i * L / n - (i % 8 ? .8 : 2), i * L / n + (i % 8 ? .8 : 2), 0, h - 3, i % 8 ? 1.6 : 4); return; }
     const m = w.k === 'g' ? gl : V3.mat(w.color || (w.k === 'e' ? st.ext : w.k === 'c' ? st.ext : st.wall)), wm = w.k === 'g' ? m : [m, m, cutM, m, m, m], ops = f.opens.filter(o => o.wall === w.id).sort((a, b) => a.p - b.p); let t = -e0;
-    const slab = (a, b, y0, y1) => add(wm, a, b, y0, Math.min(H, y1), w.t, 0, w.k !== 'g');
+    const slab = (a, b, y0, y1) => { const o = add(wm, a, b, y0, Math.min(H, y1), w.t, 0, w.k !== 'g'); if (o) o.userData.slab = 1; };
     for (const o of ops) {
       const a = o.p - o.w / 2, c = o.p + o.w / 2, T = OPENS[o.type], top = o.sill + o.h; slab(t, a, 0, H); t = c; if (o.sill) slab(a, c, 0, o.sill); if (top < H) slab(a, c, top, H); const y1 = Math.min(H, top), fr = V3.mat(T.glass ? '#4c5659' : st.woodd, T.glass ? 'dark' : 'wood');
       if (o.type === 'open' || y1 <= o.sill) continue;
@@ -164,14 +164,14 @@ const V3 = {
     const it = V3.doc.floors[o.userData.fi].items.find(i => i.id === V3.sel); if (!it) return; V3.ring.geometry.dispose(); V3.ring.geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(it.w / 100 + .06, it.h / 100 + .06, it.d / 100 + .06)); V3.ring.position.setFromMatrixPosition(o.matrixWorld); V3.ring.position.y += it.h / 200; V3.ring.rotation.y = o.rotation.y; V3.dirty = true;
   },
   home(kind) {
-    const b = V3.box0; if (!b) return; V3.tx = (b.x0 + b.x1) / 200; V3.tz = (b.y0 + b.y1) / 200; V3.ty = V3.base + Math.min(3, (V3.H - V3.base) * .35); const a = V3.cam.aspect || 1.4, D = Math.max(a < 1 ? Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / a * .78 : 0, (b.x1 - b.x0) / Math.min(a, 1.6) * 1.25, b.y1 - b.y0) / 100; V3.r = D * 1.12 + 4.5 + (V3.H - V3.base) * .5;
+    const b = V3.box0; if (!b) return; V3.tx = (b.x0 + b.x1) / 200; V3.tz = (b.y0 + b.y1) / 200; V3.ty = V3.base + Math.min(3, (V3.H - V3.base) * .35); const a = V3.cam.aspect || 1.4, D = Math.max(a < 1 ? Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / a * .78 : 0, (b.x1 - b.x0) / Math.min(a, 1.6) * 1.25, b.y1 - b.y0) / 100; V3.r = D * 1.12 + 4.5 + (V3.H - V3.base) * .5; if (Show.on && Show.dims) V3.r *= 1.2; // 留出尺寸線的位置
     [V3.th, V3.ph] = { top: [0, .02], front: [0, 1.35], iso: [-.55, V3.doc.roof.type === 'none' || V3.noRoof ? .72 : Cine.on ? 1.36 : 1.12] }[kind || 'iso']; V3.dirty = true;
   },
   frame() { const { th, ph } = V3; V3.home(); if (th != null) { V3.th = th; V3.ph = ph; } }, // 重新取景但保留角度
   place() {
-    const c = V3.cam; if (V3.mode === 'walk') { c.fov = 68; c.position.set(V3.wx / 100, V3.y + 1.58, V3.wy / 100); c.rotation.set(V3.wp, V3.wa, 0, 'YXZ'); }
-    else { c.fov = 45; const s = Math.sin(V3.ph); c.position.set(V3.tx + V3.r * s * Math.sin(V3.th), V3.ty + V3.r * Math.cos(V3.ph), V3.tz + V3.r * s * Math.cos(V3.th)); c.lookAt(V3.tx, V3.ty, V3.tz); }
-    c.updateProjectionMatrix();
+    const c = V3.cam; V3.D = V3.r; c.near = .05; c.far = 400; if (V3.mode === 'walk') { c.fov = 68; c.position.set(V3.wx / 100, V3.y + 1.58, V3.wy / 100); c.rotation.set(V3.wp, V3.wa, 0, 'YXZ'); }
+    else { c.fov = 45; if (V3.para) { c.fov = 3; V3.D = V3.r * 15.82; c.near = Math.max(1, V3.D - 170); c.far = V3.D + 330; } const s = Math.sin(V3.ph), D = V3.D; c.position.set(V3.tx + D * s * Math.sin(V3.th), V3.ty + D * Math.cos(V3.ph), V3.tz + D * s * Math.cos(V3.th)); c.lookAt(V3.tx, V3.ty, V3.tz); }
+    if (!Cine.on && V3.S.fog) { V3.S.fog.near = 45 + V3.D - V3.r; V3.S.fog.far = 130 + V3.D - V3.r; } c.updateProjectionMatrix();
   },
   enter(x, y) { // 走進室內的起點：最大的居室
     const f = V3.doc.floors[V3.fi], R = G.faces(f).filter(r => r.use !== 'out').sort((a, b) => b.area - a.area), solid = f.items.filter(i => !CATALOG[i.type].free && !(i.elev > 150)); let best = null, bd = -1;
@@ -222,5 +222,5 @@ const V3 = {
   zoom(k) { V3.r = Math.max(2, Math.min(90, V3.r * k)); V3.dirty = true; },
   shot(px) { // px：輸出寬度，匯出時以高解析度重算
     const w = V3.el.clientWidth, h = V3.el.clientHeight, pr = V3.R.getPixelRatio(); if (px) { V3.R.setPixelRatio(Math.min(px / w, V3.R.capabilities.maxTextureSize / Math.max(w, h))); V3.R.setSize(w, h, false); }
-    const q = Cine.scale; Cine.scale = 1; V3.ring.visible = false; V3.shooting = true; V3.draw(); V3.shooting = false; Cine.scale = q; const u = V3.R.domElement.toDataURL('image/png'); if (px) { V3.R.setPixelRatio(pr); V3.R.setSize(w, h, false); } V3.mark(); V3.dirty = true; return u; }
+    const q = Cine.scale; Cine.scale = 1; V3.ring.visible = false; V3.shooting = true; V3.draw(); V3.shooting = false; Cine.scale = q; const u = (Show.on ? Show.stamp(V3.R.domElement) : V3.R.domElement).toDataURL('image/png'); if (px) { V3.R.setPixelRatio(pr); V3.R.setSize(w, h, false); } V3.mark(); V3.dirty = true; return u; }
 };

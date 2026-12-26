@@ -77,12 +77,12 @@ else c=mix(c,gnd,smoothstep(.0,-.12,n.y));gl_FragColor=vec4(c,1.);}`
   setup() {
     const V = () => new THREE.Vector2(), Z = 'uniform sampler2D D;uniform vec2 nf;float vz(vec2 u){float z=texture2D(D,u).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));}\n';
     Cine.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); Cine.q.frustumCulled = false; Cine.qs = new THREE.Scene(); Cine.qs.add(Cine.q); Cine.qc = new THREE.Camera();
-    Cine.ao = Cine.pass(Z + `uniform vec2 T,px;uniform float rad;vec3 P(vec2 u){u=(floor(u/px-.25)+.5)*px;float z=vz(u);return vec3((u*2.-1.)*T*z,-z);}
-void main(){vec3 p=P(v);if(-p.z>110.){gl_FragColor=vec4(1.);return;}
+    Cine.ao = Cine.pass(Z + `uniform vec2 T,px;uniform float rad,off;vec3 P(vec2 u){u=(floor(u/px-.25)+.5)*px;float z=vz(u);return vec3((u*2.-1.)*T*z,-z);}
+void main(){vec3 p=P(v);if(-p.z-off>110.){gl_FragColor=vec4(1.);return;}
 vec3 r=P(v+vec2(px.x,0.))-p,l=p-P(v-vec2(px.x,0.)),t=P(v+vec2(0.,px.y))-p,b=p-P(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
-float a=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),o=0.;vec2 R=min(.5*rad/(-p.z*T),vec2(.16));float bias=.05+.004*-p.z;
+float a=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),o=0.;vec2 R=min(.5*rad/(-p.z*T),vec2(.16));float bias=.05+.004*(-p.z-off);
 for(int i=0;i<16;i++){float k=(float(i)+.5)/16.,g=a+float(i)*2.39996;vec3 s=P(v+vec2(cos(g),sin(g))*R*k)-p;float d2=dot(s,s);o+=max(0.,dot(n,s)/sqrt(d2+1e-6)-bias)*max(0.,1.-d2/(rad*rad));}
-gl_FragColor=vec4(vec3(clamp(1.-o/16.*2.9,0.,1.)),1.);}`, { D: null, nf: V(), T: V(), px: V(), rad: .7 });
+gl_FragColor=vec4(vec3(clamp(1.-o/16.*2.9,0.,1.)),1.);}`, { D: null, nf: V(), T: V(), px: V(), rad: .7, off: 0 });
     Cine.blur = Cine.pass(Z + `uniform sampler2D A;uniform vec2 dir;void main(){float z=vz(v),s=0.,w=0.;for(int i=-4;i<=4;i++){vec2 u=v+dir*float(i);float k=exp(-float(i*i)*.09)*max(0.,1.-abs(vz(u)-z)/(.03*z+.03));s+=texture2D(A,u).r*k;w+=k;}gl_FragColor=vec4(vec3(w>0.?s/w:1.),1.);}`, { D: null, A: null, nf: V(), dir: V() });
     const tap = 'uniform sampler2D A;uniform vec2 px;vec3 s(float x,float y){return min(texture2D(A,v+px*vec2(x,y)).rgb,vec3(12.));}\n';
     Cine.down = Cine.pass(tap + `uniform float th;void main(){vec3 c=s(0.,0.)*.25+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+(s(-2.,0.)+s(2.,0.)+s(0.,-2.)+s(0.,2.))*.0625;if(th>0.){float b=max(c.r,max(c.g,c.b));c*=smoothstep(th,th*2.2,b);}gl_FragColor=vec4(c,1.);}`, { A: null, px: V(), th: 0 });
@@ -110,13 +110,13 @@ float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g
   go(m, to, set) { for (const k in set) { const u = m.uniforms[k]; if (u.value && u.value.isVector2) u.value.set(...set[k]); else u.value = set[k]; } Cine.q.material = m; V3.R.setRenderTarget(to); V3.R.render(Cine.qs, Cine.qc); },
   render() {
     const { R, S, cam } = V3, b = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, Math.floor(b.x * Cine.scale)), h = Math.max(2, Math.floor(b.y * Cine.scale)); if (!Cine.q) Cine.setup(); Cine.size(w, h, matchMedia('(pointer:coarse)').matches);
-    Cine.dome.position.copy(cam.position); const fg = Cine.sc.fog, of = V3.mode === 'walk' ? 0 : V3.r; S.fog.near = fg[0] + of; S.fog.far = fg[1] + of; R.setRenderTarget(Cine.rt); R.clear(); R.render(S, cam);
+    Cine.dome.position.copy(cam.position); const fg = Cine.sc.fog, of = V3.mode === 'walk' ? 0 : V3.D; S.fog.near = fg[0] + of; S.fog.far = fg[1] + of; R.setRenderTarget(Cine.rt); R.clear(); if (V3.D > V3.r) Cine.dome.scale.setScalar((V3.D + 60) / 300); R.render(S, cam); Cine.dome.scale.setScalar(1);
     const D = Cine.rt.depthTexture, nf = [cam.near, cam.far], t = Math.tan(cam.fov * Math.PI / 360), walk = V3.mode === 'walk', A = Cine.a1, B = Cine.a2, L = Cine.bl, ac = R.autoClear;
-    Cine.go(Cine.ao, A, { D, nf, T: [t * cam.aspect, t], px: [1 / w, 1 / h], rad: walk ? .55 : .8 });
+    Cine.go(Cine.ao, A, { D, nf, T: [t * cam.aspect, t], px: [1 / w, 1 / h], rad: walk ? .55 : .8, off: V3.D - V3.r });
     Cine.go(Cine.blur, B, { D, nf, A: A.texture, dir: [1 / A.width, 0] }); Cine.go(Cine.blur, A, { D, nf, A: B.texture, dir: [0, 1 / A.height] });
     let src = Cine.rt; L.forEach((l, i) => { Cine.go(Cine.down, l, { A: src.texture, px: [1 / src.width, 1 / src.height], th: i ? 0 : 1.15 }); src = l; });
     R.autoClear = false; for (let i = L.length - 1; i; i--) Cine.go(Cine.up, L[i - 1], { A: L[i].texture, px: [1 / L[i].width, 1 / L[i].height] }); R.autoClear = ac;
     const keep = Cine.moving && !V3.shooting; if (keep && (!Cine.out || Cine.out.width !== b.x || Cine.out.height !== b.y)) { if (Cine.out) Cine.out.dispose(); Cine.out = new THREE.WebGLRenderTarget(b.x, b.y, { depthBuffer: false }); }
-    Cine.go(Cine.fin, keep ? Cine.out : null, { D, nf, C: Cine.rt.texture, O: A.texture, B: L[0].texture, res: [w, h], focus: walk ? 3.6 : V3.r, free: walk ? .75 : .42, blurPx: Cine.scale < 1 ? 0 : h / 1080 * (walk ? 3 : 5), ex: Cine.exposure }); if (keep) Cine.frame(); else Cine.over();
+    Cine.go(Cine.fin, keep ? Cine.out : null, { D, nf, C: Cine.rt.texture, O: A.texture, B: L[0].texture, res: [w, h], focus: walk ? 3.6 : V3.D, free: walk ? .75 : .42, blurPx: Cine.scale < 1 ? 0 : h / 1080 * (walk ? 3 : 5), ex: Cine.exposure }); if (keep) Cine.frame(); else Cine.over();
   }
 };

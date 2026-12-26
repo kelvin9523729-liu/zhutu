@@ -93,25 +93,26 @@ const Plan = {
     return g;
   },
   file(doc, fi, layers) { const b = Plan.extent(doc.floors[fi], layers.dims !== false), w = b.x1 - b.x0, h = b.y1 - b.y0; return { w, h, s: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x0} ${b.y0} ${w} ${h}" width="${w}" height="${h}" text-rendering="geometricPrecision" font-family="Noto Sans TC,Microsoft JhengHei,sans-serif"><rect x="${b.x0}" y="${b.y0}" width="${w}" height="${h}" fill="#fff"/>${Plan.svg(doc, fi, { layers })}</svg>` }; },
-  /* A3 橫式圖框，單位 mm */
-  sheet(doc, fi, scale, layers) {
-    const f = doc.floors[fi], b = Plan.extent(f, layers.dims !== false, .22 * scale), k = 10 / scale, W = 420, H = 297, cw = 318, w = (b.x1 - b.x0) * k, h = (b.y1 - b.y0) * k;
+  /* 橫式圖框，單位 mm。cw、ch 為圖面可用範圍；右側欄位以 A3 座標繪製，A4 縮為 c 倍並把下半部上移 up */
+  PAPER: { A3: { W: 420, H: 297, m: 10, cw: 318, ch: 268, x: 15, y: 12, c: 1, up: 0 }, A4: { W: 297, H: 210, m: 8, cw: 215, ch: 186, x: 12.2, y: 12, c: .8, up: 34.5, at: 'translate(-39 0) scale(.8)' } },
+  sheet(doc, fi, scale, layers, paper = 'A3') {
+    const f = doc.floors[fi], b = Plan.extent(f, layers.dims !== false, .22 * scale), k = 10 / scale, { W, H, m, cw, ch, x: px, y: py, c, up, at } = Plan.PAPER[paper], w = (b.x1 - b.x0) * k, h = (b.y1 - b.y0) * k;
     const R = G.faces(f), inn = R.filter(r => r.use !== 'out'), sum = a => a.reduce((s, r) => s + r.area, 0), d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     const T = (x, y, s, t, a = '') => `<text x="${x}" y="${y}" font-size="${s}" ${a}>${esc(t)}</text>`, x0 = 342;
     const rows = [...R].map(r => [r.name, r.area.toFixed(2), (r.area / PING).toFixed(2)]).slice(0, 18);
-    const bar = scale <= 50 ? 100 : scale <= 100 ? 200 : 500;
+    const q = k / c, bar = scale <= 50 ? 100 : scale <= 100 || 500 * q > 44 ? 200 : 500, rh = up && rows.length ? Math.min(6.4, 88 / rows.length) : 6.4, Y = v => v - up;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" text-rendering="geometricPrecision" font-family="Noto Sans TC,Microsoft JhengHei,sans-serif" fill="${INK}"><rect width="${W}" height="${H}" fill="#fff"/>
-<rect x="10" y="10" width="400" height="277" fill="none" stroke="${INK}" stroke-width=".7"/><path d="M338 10V287M338 34H410M338 ${50 + rows.length * 6.4 + 14}H410M338 222H410M338 240H410M338 258H410M374 240V287M338 272H410" stroke="${INK}" stroke-width=".3" fill="none"/>
-<svg x="${12 + (cw - w) / 2 + 3}" y="${12 + (268 - h) / 2}" width="${w}" height="${h}" viewBox="${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}">${Plan.svg(doc, fi, { layers, mm: scale, min: .22 * scale })}</svg>
+<rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" fill="none" stroke="${INK}" stroke-width=".7"/>
+<svg x="${px + (cw - w) / 2}" y="${py + (ch - h) / 2}" width="${w}" height="${h}" viewBox="${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}">${Plan.svg(doc, fi, { layers, mm: scale, min: .22 * scale })}</svg>${at ? `<g transform="${at}">` : ''}<path d="M338 10V${Y(287)}M338 34H410M338 ${50 + rows.length * rh + 14}H410M338 ${Y(222)}H410M338 ${Y(240)}H410M338 ${Y(258)}H410M374 ${Y(240)}V${Y(287)}M338 ${Y(272)}H410" stroke="${INK}" stroke-width=".3" fill="none"/>
 ${T(x0, 20, 5.4, doc.name, 'font-weight="700"')}${T(x0, 28, 3.4, f.name + ' 平面配置圖')}
 ${T(x0, 42, 3.2, '空間面積表', 'font-weight="700"')}${T(388, 42, 2.6, 'm²', 'text-anchor="end"')}${T(406, 42, 2.6, '坪', 'text-anchor="end"')}
-${rows.map((r, i) => T(x0, 50 + i * 6.4, 3, r[0]) + T(388, 50 + i * 6.4, 3, r[1], 'text-anchor="end"') + T(406, 50 + i * 6.4, 3, r[2], 'text-anchor="end"')).join('')}
-${T(x0, 50 + rows.length * 6.4 + 7, 3, '室內合計', 'font-weight="700"')}${T(388, 50 + rows.length * 6.4 + 7, 3, sum(inn).toFixed(2), 'text-anchor="end" font-weight="700"')}${T(406, 50 + rows.length * 6.4 + 7, 3, (sum(inn) / PING).toFixed(2), 'text-anchor="end" font-weight="700"')}
-<g transform="translate(396 205)" stroke="${INK}" stroke-width=".4"><circle r="8" fill="none"/><path d="M0 -10L3.4 5L0 2.4Z" fill="${INK}"/><path d="M0 -10L-3.4 5L0 2.4Z" fill="#fff"/></g>${T(396, 193, 3.4, 'N', 'text-anchor="middle"')}
-<g transform="translate(${x0} 206)"><rect width="${bar * k / 2}" height="1.6"/><rect x="${bar * k / 2}" width="${bar * k / 2}" height="1.6" fill="#fff" stroke="${INK}" stroke-width=".25"/>${T(0, -1.6, 2.4, '0')}${T(bar * k, -1.6, 2.4, bar / 100 + ' m', 'text-anchor="middle"')}</g>
-${T(x0, 228, 2.4, '圖名')}${T(x0, 236, 4, f.name + ' 平面配置圖')}${T(x0, 245, 2.4, '比例')}${T(x0, 254, 4.4, '1 : ' + scale)}${T(378, 245, 2.4, '單位')}${T(378, 254, doc.fmt && doc.fmt !== 'cm' ? 3 : 4, doc.fmt && doc.fmt !== 'cm' ? 'cm＋' + RULERS[doc.fmt].name.slice(0, 3) : 'cm')}${T(x0, 263, 2.4, '日期')}${T(x0, 269.5, 3.6, date)}${T(378, 263, 2.4, '圖號')}${T(378, 269.5, 3.6, 'A-10' + (fi + 1))}${T(x0, 277, 2.4, '設計')}${T(378, 277, 2.4, '審核')}</svg>`;
+${rows.map((r, i) => T(x0, 50 + i * rh, 3, r[0]) + T(388, 50 + i * rh, 3, r[1], 'text-anchor="end"') + T(406, 50 + i * rh, 3, r[2], 'text-anchor="end"')).join('')}
+${T(x0, 50 + rows.length * rh + 7, 3, '室內合計', 'font-weight="700"')}${T(388, 50 + rows.length * rh + 7, 3, sum(inn).toFixed(2), 'text-anchor="end" font-weight="700"')}${T(406, 50 + rows.length * rh + 7, 3, (sum(inn) / PING).toFixed(2), 'text-anchor="end" font-weight="700"')}
+<g transform="translate(396 ${Y(205)})" stroke="${INK}" stroke-width=".4"><circle r="8" fill="none"/><path d="M0 -10L3.4 5L0 2.4Z" fill="${INK}"/><path d="M0 -10L-3.4 5L0 2.4Z" fill="#fff"/></g>${T(396, Y(193), 3.4, 'N', 'text-anchor="middle"')}
+<g transform="translate(${x0} ${Y(206)})"><rect width="${bar * q / 2}" height="1.6"/><rect x="${bar * q / 2}" width="${bar * q / 2}" height="1.6" fill="#fff" stroke="${INK}" stroke-width=".25"/>${T(0, -1.6, 2.4, '0')}${T(bar * q, -1.6, 2.4, bar / 100 + ' m', 'text-anchor="middle"')}</g>
+${T(x0, Y(228), 2.4, '圖名')}${T(x0, Y(236), 4, f.name + ' 平面配置圖')}${T(x0, Y(245), 2.4, '比例')}${T(x0, Y(254), 4.4, '1 : ' + scale)}${T(378, Y(245), 2.4, '單位')}${T(378, Y(254), doc.fmt && doc.fmt !== 'cm' ? 3 : 4, doc.fmt && doc.fmt !== 'cm' ? 'cm＋' + RULERS[doc.fmt].name.slice(0, 3) : 'cm')}${T(x0, Y(263), 2.4, '日期')}${T(x0, Y(269.5), 3.6, date)}${T(378, Y(263), 2.4, '圖號')}${T(378, Y(269.5), 3.6, 'A-10' + (fi + 1))}${T(x0, Y(277), 2.4, '設計')}${T(378, Y(277), 2.4, '審核')}${at ? '</g>' : ''}</svg>`;
   },
-  fit(doc, fi, layers) { return [30, 50, 75, 100, 125, 150, 200, 250, 300, 500].find(s => { const b = Plan.extent(doc.floors[fi], layers.dims !== false, .22 * s); return (b.x1 - b.x0) * 10 / s < 318 && (b.y1 - b.y0) * 10 / s < 268; }) || 500; },
+  fit(doc, fi, layers, paper = 'A3') { const { cw, ch } = Plan.PAPER[paper]; return [30, 50, 75, 100, 125, 150, 200, 250, 300, 500].find(s => { const b = Plan.extent(doc.floors[fi], layers.dims !== false, .22 * s); return (b.x1 - b.x0) * 10 / s < cw && (b.y1 - b.y0) * 10 / s < ch; }) || 500; },
   dxf(doc, fi) {
     const f = doc.floors[fi], o = ['0', 'SECTION', '2', 'ENTITIES'], n = v => (+v).toFixed(2);
     const line = (l, a, b) => o.push('0', 'LINE', '8', l, '10', n(a[0]), '20', n(-a[1]), '30', '0', '11', n(b[0]), '21', n(-b[1]), '31', '0'), poly = (l, p) => p.forEach((a, i) => line(l, a, p[(i + 1) % p.length]));
