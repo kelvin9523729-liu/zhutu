@@ -66,21 +66,45 @@ dialog{border:0;border-radius:12px;padding:0;background:var(--bg);color:var(--in
 #tools .mob{display:none}
 @media(max-width:1080px){
  body{grid-template-columns:62px minmax(0,1fr);grid-template-areas:"top top" "tools stage" "stat stat"}
- #lib,#side{position:fixed;top:52px;bottom:30px;width:min(288px,calc(100vw - 62px));box-shadow:0 0 24px #0004;visibility:hidden}#lib{left:62px;transform:translateX(-12px)}#side{right:0}
+ #lib,#side{position:fixed;top:52px;bottom:30px;width:min(288px,calc(100% - 62px));box-shadow:0 0 24px #0004;visibility:hidden}#lib{left:62px;transform:translateX(-12px)}#side{right:0}
  #lib.open,#side.open{visibility:visible;transform:none}#tools .mob{display:grid}#docname{width:130px}
 }
-@media(max-width:700px){#docname,.brand span{display:none}#top{gap:6px;padding:0 6px}.seg button{padding:0 8px}.acts button{padding:0 7px}.acts [data-act=redo]{display:none}#pos{display:none}#v3bar{left:0;right:0;padding:0 10px 6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#v3bar>*{flex:none}#mini{width:120px;height:94px}}
+.slim #docname,.slim .brand span{display:none}
+.slim #top{gap:6px;padding:0 6px}
+.slim .seg button{padding:0 8px}
+.slim .acts button{padding:0 7px}
+.slim .acts [data-act=redo]{display:none}
+.slim #pos{display:none}
+.slim #v3bar{left:0;right:0;padding:0 10px 6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.slim #v3bar>*{flex:none}
+.slim #mini{width:120px;height:94px}
 /* 手機橫式：壓低上下列，工具排成兩欄，畫面留給圖 */
-@media(max-height:500px) and (max-width:1080px){
- body{grid-template-rows:42px minmax(0,1fr) 24px;grid-template-columns:104px minmax(0,1fr)}
- #tools{display:grid;grid-template-columns:1fr 1fr;align-content:start;padding:4px}#tools button{padding:4px 0;font-size:12px;min-height:44px}#tools svg{width:20px;height:20px}
- #lib,#side{top:42px;bottom:24px;width:min(300px,calc(100vw - 104px))}#lib{left:104px}#stat{font-size:12px}
- #v3bar{left:0;right:0;padding:0 10px 6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#v3bar>*{flex:none}#mini{width:120px;height:94px}#mini{top:52px}#pad{left:auto;right:12px;bottom:8px;transform:none}#pad button{min-height:42px}#toast{bottom:16px}.tabs button{min-height:36px}.dh{padding:8px 16px}
-}
+.land body{grid-template-rows:42px minmax(0,1fr) 24px;grid-template-columns:104px minmax(0,1fr)}
+.land #tools{display:grid;grid-template-columns:1fr 1fr;align-content:start;padding:4px}
+.land #tools button{padding:4px 0;font-size:12px;min-height:44px}
+.land #tools svg{width:20px;height:20px}
+.land #lib,.land #side{top:42px;bottom:24px;width:min(300px,calc(100% - 104px))}
+.land #lib{left:104px}
+.land #stat{font-size:12px}
+.land #v3bar{left:0;right:0;padding:0 10px 6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.land #v3bar>*{flex:none}
+.land #mini{width:120px;height:94px}
+.land #mini{top:52px}
+.land #pad{left:auto;right:12px;bottom:8px;transform:none}
+.land #pad button{min-height:42px}
+.land #toast{bottom:16px}
+.land .tabs button{min-height:36px}
+.land .dh{padding:8px 16px}
+/* 手機翻轉（js/flip.js）：整個畫面順時針轉 90 度；對話框在最上層，要另外轉 */
+.flip body{position:fixed;left:0;top:0;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+.flip dialog{left:50%;top:50%;right:auto;bottom:auto;margin:0;width:min(980px,94vh);max-width:none;max-height:92vw;transform:translate(-50%,-50%) rotate(90deg)}
+.flip #turn{display:none!important}
+#tools .spin{display:none}
+@media(pointer:coarse){.upright #tools .spin{display:grid}}
 #turn{display:none}
 @media(orientation:portrait) and (max-width:700px) and (pointer:coarse){#turn:not([hidden]){display:grid;position:fixed;inset:0;z-index:20;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:var(--bar);color:#fff}#turn svg{width:84px;height:84px;fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}#turn b{font-size:21px}#turn p{margin:0;color:#cfe2dc}#turn button{min-height:46px;padding:0 20px}#turn .go{background:var(--hot);font-weight:700}#turn .no{text-decoration:underline;text-underline-offset:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{@page{size:A3 landscape;margin:0}body{display:block;overflow:visible;background:#fff;height:auto}body>*{display:none!important}#printbox{display:block!important}#printbox svg{width:420mm;height:296mm;display:block}}
+@media print{.flip body{position:static;transform:none;width:auto;height:auto}@page{size:A3 landscape;margin:0}body{display:block;overflow:visible;background:#fff;height:auto}body>*{display:none!important}#printbox{display:block!important}#printbox svg{width:420mm;height:296mm;display:block}}
 .wrong{color:light-dark(#b3341a,#ff9b82);font-weight:700}.red{color:light-dark(#c0201a,#ff8a7a)}
 .luck{display:grid;grid-template-columns:72px 1fr auto;gap:6px;align-items:center;margin:6px 0}.luck b{font-size:13px}.luck div{display:flex;gap:4px}.luck .b{padding:0 7px;font-family:Barlow,"Noto Sans TC"}
 #calc{position:absolute;left:12px;top:12px;width:min(310px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;background:var(--bg);border-radius:10px;box-shadow:0 4px 20px #0004;z-index:4}
@@ -98,7 +122,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #ver{min-height:24px;padding:0 6px;font-family:Barlow,"Noto Sans TC";text-decoration:underline;text-underline-offset:3px}#ver:hover{background:var(--soft)}
 .vlog{list-style:none;margin:0;padding:0}.vlog>li{border-top:1px solid var(--line);padding:12px 0}.vlog time{color:var(--mut);font-size:13px}.vlog ul{margin:6px 0 0;padding-left:20px}
 body{overscroll-behavior:none}
-@media(pointer:coarse){.card{touch-action:pan-y;-webkit-touch-callout:none}input:not([type=checkbox]):not([type=range]),select,textarea{font-size:16px!important}}
+@media(pointer:coarse){.card{touch-action:pan-y;-webkit-touch-callout:none}.flip .card{touch-action:pan-x}input:not([type=checkbox]):not([type=range]),select,textarea{font-size:16px!important}}
 .vlog h4{margin:0;font-size:15px}.vlog h4 b{margin-left:8px;padding:1px 8px;border-radius:9px;background:var(--pri);color:var(--bg);font-size:12px}
 .bk{list-style:none;margin:0;padding:0}.bk li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:8px 0}.bk div{flex:1}.bk span{display:block;color:var(--mut);font-size:13px}
 #v3bar>.b.on{background:var(--pri)}
