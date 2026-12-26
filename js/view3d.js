@@ -188,16 +188,16 @@ const V3 = {
     V3.wa += t * dt * 1.7; const v = (k.shift ? 330 : 170) * dt, sa = Math.sin(V3.wa), ca = Math.cos(V3.wa), dx = (-sa * f + ca * s) * v, dy = (-ca * f - sa * s) * v, stuck = V3.blocked(V3.wx, V3.wy);
     if (stuck || !V3.blocked(V3.wx + dx, V3.wy)) V3.wx += dx; if (stuck || !V3.blocked(V3.wx, V3.wy + dy)) V3.wy += dy; V3.dirty = true; V3.cb.walk && V3.cb.walk();
   },
-  ray(e) { const r = V3.R.domElement.getBoundingClientRect(), c = new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), V3.cam); return c; },
+  ray(e) { const r = Flip.rect(V3.R.domElement), c = new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((Flip.x(e) - r.left) / r.width * 2 - 1, 1 - (Flip.y(e) - r.top) / r.height * 2), V3.cam); return c; },
   input(cv) {
     const P = new Map(); let drag = null, pinch = 0, mid = null, moved = 0;
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerdown', e => {
-      cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; drag = null; if (V3.mode !== 'orbit' || e.button || e.shiftKey || P.size > 1 || V3.panning()) return;
+      cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [Flip.x(e), Flip.y(e)]); moved = 0; drag = null; if (V3.mode !== 'orbit' || e.button || e.shiftKey || P.size > 1 || V3.panning()) return;
       const h = V3.hit(e); if (h) { const { o, p } = h; drag = { o, pl: new THREE.Plane(new THREE.Vector3(0, 1, 0), -p.y), dx: o.position.x - p.x, dz: o.position.z - p.z }; V3.cb.select(o.userData.id); }
     });
     cv.addEventListener('pointermove', e => {
-      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [e.clientX, e.clientY]); V3.dirty = true;
+      const p = P.get(e.pointerId); if (!p) return; const dx = Flip.x(e) - p[0], dy = Flip.y(e) - p[1]; moved += Math.abs(dx) + Math.abs(dy); P.set(e.pointerId, [Flip.x(e), Flip.y(e)]); V3.dirty = true;
       if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (V3.mode === 'orbit') { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) { V3.zoom(pinch / d); V3.pan(m[0] - mid[0], m[1] - mid[1]); } pinch = d; mid = m; } return; }
       if (drag) { if (moved < 5) return; const q = new THREE.Vector3(); if (V3.ray(e).ray.intersectPlane(drag.pl, q)) V3.R.shadowMap.needsUpdate = true, V3.cb.drag(drag.o.userData.id, (q.x + drag.dx) * 100, (q.z + drag.dz) * 100); return; }
       if (V3.mode === 'walk') { V3.wa += dx * .004; V3.wp = Math.max(-1.2, Math.min(1.2, V3.wp + dy * .004)); return; }

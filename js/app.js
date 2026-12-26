@@ -75,7 +75,7 @@ function place() {
   overlay();
 }
 const scr = (x, y) => [(x - view.x) * view.s, (y - view.y) * view.s];
-const pt = e => { const r = plan.getBoundingClientRect(); return [(e.clientX - r.left) / view.s + view.x, (e.clientY - r.top) / view.s + view.y]; };
+const pt = e => { const r = Flip.rect(plan); return [(Flip.x(e) - r.left) / view.s + view.x, (Flip.y(e) - r.top) / view.s + view.y]; };
 function overlay() {
   let g = ''; const A = '#d2562b', P = picked(), one = P.length === 1 ? P[0] : null, qb = $('#qbar'); let anchor = null;
   if (mode === 'plan') {
@@ -156,9 +156,9 @@ function ghostOpen(p) { const T = OPENS[openT], n = G.near(F(), p[0], p[1], 40, 
 function select(id, add) { face = null; sel = !id ? [] : add ? (sel.includes(id) ? sel.filter(s => s !== id) : [...sel, id]) : sel.includes(id) ? sel : [id]; if (id) side = 'prop'; overlay(); panels(); }
 
 plan.addEventListener('pointerdown', e => {
-  plan.focus({ preventScroll: true }); plan.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  plan.focus({ preventScroll: true }); plan.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [Flip.x(e), Flip.y(e)]);
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pin = Math.hypot(a[0] - b[0], a[1] - b[1]); if (down && down.t !== 'pan') { doc = JSON.parse(hist[hi]); render(); } down = null; draft = null; return; }
-  const p = pt(e); cur = p; const pan = () => down = { t: 'pan', x: e.clientX, y: e.clientY, v: { ...view }, m: 0 };
+  const p = pt(e); cur = p; const pan = () => down = { t: 'pan', x: Flip.x(e), y: Flip.y(e), v: { ...view }, m: 0 };
   if (e.button === 1 || space || tool === 'pan') { e.preventDefault(); return pan(); } if (e.button === 2) { cancel(); return; }
   if (tool === 'select') {
     const h = e.target.closest('[data-h]'), t = e.target.closest('[data-id]');
@@ -174,11 +174,11 @@ plan.addEventListener('pointerdown', e => {
 });
 function joined(w) { const r = []; for (const o of F().walls) if (o !== w) for (const k of [1, 2]) if (G.proj(w, o['x' + k], o['y' + k]).d < 1.5) r.push([o, k, o['x' + k], o['y' + k]]); return r; }
 plan.addEventListener('pointermove', e => {
-  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-  if (ptrs.size === 2 && pin) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = plan.getBoundingClientRect(); zoomAt(d / pin, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pin = d; return; }
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [Flip.x(e), Flip.y(e)]);
+  if (ptrs.size === 2 && pin) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = Flip.rect(plan); zoomAt(d / pin, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pin = d; return; }
   const p = pt(e); cur = p; $('#pos').textContent = `X ${Math.round(p[0])}　Y ${Math.round(p[1])} cm`;
   if (!down) { if (tool === 'wall' || tool === 'dim') { const s = snap(...p, draft && !draft.b && draft.a); if (draft && !draft.b) draft.end = s; overlay(); } else if (tool === 'room') { snap(...p); overlay(); } else if (tool === 'open') { ghost = ghostOpen(p); overlay(); } return; }
-  if (down.t === 'pan') { const dx = e.clientX - down.x, dy = e.clientY - down.y; down.m += Math.abs(dx) + Math.abs(dy); fit.moved = 1; view.x = down.v.x - dx / view.s; view.y = down.v.y - dy / view.s; place(); return; }
+  if (down.t === 'pan') { const dx = Flip.x(e) - down.x, dy = Flip.y(e) - down.y; down.m += Math.abs(dx) + Math.abs(dy); fit.moved = 1; view.x = down.v.x - dx / view.s; view.y = down.v.y - dy / view.s; place(); return; }
   if (down.t === 'box') { draft.end = p; overlay(); return; } if (down.t === 'room') { draft.end = snap(...p); overlay(); return; }
   const dx = p[0] - (down.p || p)[0], dy = p[1] - (down.p || p)[1];
   if (down.t === 'move') {
@@ -215,7 +215,7 @@ function up(e) {
 }
 plan.addEventListener('pointerup', up); plan.addEventListener('pointercancel', up); plan.addEventListener('contextmenu', e => e.preventDefault());
 plan.addEventListener('dblclick', e => { if (tool === 'wall') cancel(); });
-plan.addEventListener('wheel', e => { e.preventDefault(); const r = plan.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+plan.addEventListener('wheel', e => { e.preventDefault(); const r = Flip.rect(plan); zoomAt(Math.exp(-e.deltaY * .0014), Flip.x(e) - r.left, Flip.y(e) - r.top); }, { passive: false });
 function pushWall(x1, y1, x2, y2) { // 已有同線牆時不重複
   if (F().walls.some(w => { const a = G.proj(w, x1, y1), b = G.proj(w, x2, y2); return a.d < 1.5 && b.d < 1.5; })) return;
   F().walls.push({ id: uid(), x1, y1, x2, y2, k: wallK, t: WALLS[wallK].t });
@@ -316,7 +316,7 @@ function drawSide() {
   if (el.contains(document.activeElement) && document.activeElement.type === 'range') return; const y = el.scrollTop, key = side + sel.join() + face; el.innerHTML = h; el.scrollTop = drawSide.k === key ? y : 0; drawSide.k = key;
 }
 function drawBar() {
-  $('#tools').innerHTML = TOOLS.map(([k, n, s]) => `<button data-tool="${k}" class="${(mode === 'plan' ? tool : mode === 'orbit' ? V3.tool || 'select' : '') === k ? 'on' : ''}" title="${n}（${s}）"><svg viewBox="0 0 24 24"><path d="${I[k]}"/></svg>${n}</button>`).join('') + `<button data-act="calc" class="${$('#calc').hidden ? '' : 'on'}" title="坪數換算與風水尺"><svg viewBox="0 0 24 24"><path d="${I.calc}"/></svg>換算</button><button class="mob" data-act="lib"><svg viewBox="0 0 24 24"><path d="${I.lib}"/></svg>物件庫</button><button class="mob" data-act="side"><svg viewBox="0 0 24 24"><path d="${I.side}"/></svg>屬性</button>`;
+  $('#tools').innerHTML = TOOLS.map(([k, n, s]) => `<button data-tool="${k}" class="${(mode === 'plan' ? tool : mode === 'orbit' ? V3.tool || 'select' : '') === k ? 'on' : ''}" title="${n}（${s}）"><svg viewBox="0 0 24 24"><path d="${I[k]}"/></svg>${n}</button>`).join('') + `<button data-act="calc" class="${$('#calc').hidden ? '' : 'on'}" title="坪數換算與風水尺"><svg viewBox="0 0 24 24"><path d="${I.calc}"/></svg>換算</button><button class="mob" data-act="lib"><svg viewBox="0 0 24 24"><path d="${I.lib}"/></svg>物件庫</button><button class="mob" data-act="side"><svg viewBox="0 0 24 24"><path d="${I.side}"/></svg>屬性</button><button class="spin" data-act="spin" title="把畫面轉成橫式或直式"><svg viewBox="0 0 24 24"><rect x="8.5" y="6.5" width="7" height="11" rx="1.5"/><path d="M4 14a8.5 8.5 0 0 0 5.5 6.5M4 14l-1.8 2.4M4 14l2.6 1.4M20 10a8.5 8.5 0 0 0-5.5-6.5M20 10l1.8-2.4M20 10l-2.6-1.4"/></svg>${Flip.on ? '轉直式' : '翻轉'}</button>`;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   $('#floors').innerHTML = doc.floors.map((f, i) => `<button data-floor="${i}" class="${i === fi && !(mode === 'orbit' && V3.all && doc.floors.length > 1) ? 'on' : ''}">${esc(f.name)}</button>`).join('') + '<button data-act="addfloor" title="新增樓層" aria-label="新增樓層">＋</button>';
   $('[data-act=undo]').disabled = hi < 1; $('[data-act=redo]').disabled = hi >= hist.length - 1; if (document.activeElement !== $('#docname')) $('#docname').value = doc.name;
@@ -364,7 +364,7 @@ function mini() { // 走動時的小地圖
   x.fillStyle = '#d2562b55'; x.beginPath(); x.moveTo(X(V3.wx), Y(V3.wy)); const a = -V3.wa - Math.PI / 2; x.arc(X(V3.wx), Y(V3.wy), 24, a - .55, a + .55); x.fill(); x.fillStyle = '#d2562b'; x.beginPath(); x.arc(X(V3.wx), Y(V3.wy), 4, 0, 7); x.fill();
 }
 $('#v3').addEventListener('pointermove', () => mode === 'walk' && mini());
-$('#mini').addEventListener('click', e => { const r = e.target.getBoundingClientRect(), p = mini.inv((e.clientX - r.left) * 180 / r.width, (e.clientY - r.top) * 140 / r.height); V3.enter(...p); mini(); });
+$('#mini').addEventListener('click', e => { const r = Flip.rect(e.target), p = mini.inv((Flip.x(e) - r.left) * 180 / r.width, (Flip.y(e) - r.top) * 140 / r.height); V3.enter(...p); mini(); });
 $('#pad').innerHTML = [['q', '↶'], ['w', '前'], ['e', '↷'], ['a', '左'], ['s', '後'], ['d', '右']].map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('');
 for (const [ev, v] of [['pointerdown', 1], ['pointerup', 0], ['pointerleave', 0], ['pointercancel', 0]]) $('#pad').querySelectorAll('button').forEach(b => b.addEventListener(ev, e => { V3.keys[b.dataset.k] = v; e.preventDefault(); }));
 
@@ -423,9 +423,9 @@ function field(f, t) {
 }
 /* 從家具庫拖曳 */
 document.addEventListener('pointerdown', e => {
-  const c = e.target.closest('[data-item]'); if (!c || e.button) return; e.preventDefault(); const id = c.dataset.item, x0 = e.clientX, y0 = e.clientY; let far = false, o = null;
-  const inside = ev => { const r = stage.getBoundingClientRect(); return ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; };
-  const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) far = true; if (!far) return; $('#lib').classList.remove('open'); if (mode !== 'plan') setMode('plan'); if (tool !== 'select') setTool('select'); if (!inside(ev)) { ghost = o = null; overlay(); return; } const p = pt(ev); o = newItem(id, Math.round(p[0] / grid) * grid, Math.round(p[1] / grid) * grid); wallSnap(o, true); ghost = o; overlay(); };
+  const c = e.target.closest('[data-item]'); if (!c || e.button) return; e.preventDefault(); const id = c.dataset.item, x0 = Flip.x(e), y0 = Flip.y(e); let far = false, o = null;
+  const inside = ev => { const r = Flip.rect(stage); return Flip.x(ev) > r.left && Flip.x(ev) < r.right && Flip.y(ev) > r.top && Flip.y(ev) < r.bottom; };
+  const mv = ev => { const mx = Math.abs(Flip.x(ev) - x0), my = Math.abs(Flip.y(ev) - y0); if (Math.hypot(mx, my) > 8 && (ev.pointerType !== 'touch' || mx > my)) far = true; if (!far) return; /* 手指上下滑是捲動清單，橫向拖才是拿出家具 */ $('#lib').classList.remove('open'); if (mode !== 'plan') setMode('plan'); if (tool !== 'select') setTool('select'); if (!inside(ev)) { ghost = o = null; overlay(); return; } const p = pt(ev); o = newItem(id, Math.round(p[0] / grid) * grid, Math.round(p[1] / grid) * grid); wallSnap(o, true); ghost = o; overlay(); };
   const end = ev => { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); ghost = null; if (ev.type === 'pointercancel') return overlay(); if (!far) { const mid = [view.x + stage.clientWidth / 2 / view.s, view.y + stage.clientHeight / 2 / view.s], sp = zoneMode !== 'off' && Zone.spot(F(), id, {}, mode === 'plan' ? mid : [V3.tx * 100, V3.tz * 100]); let p = [view.x + stage.clientWidth / 2 / view.s, view.y + stage.clientHeight / 2 / view.s]; if (mode !== 'plan') p = [V3.tx * 100, V3.tz * 100]; o = sp ? sp.o : newItem(id, Math.round(p[0]), Math.round(p[1])); if (sp) toast(`${CATALOG[id].name}已放到「${sp.r.name}」`); if (mode === 'walk') setMode('orbit'); $('#lib').classList.remove('open'); } if (o) { F().items.push(o); tool = 'select'; sel = [o.id]; face = null; side = 'prop'; commit(); } else overlay(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 });
@@ -449,6 +449,8 @@ const ro = new ResizeObserver(() => { if (stage.clientWidth && mode === 'plan' &
 try { Cine.on = localStorage.getItem('zhutu.cine') !== '0'; const p = localStorage.getItem('zhutu.scene'); if (SCENES[p]) Cine.pick = p; } catch (e) { }
 let raw0 = null, bad0 = false; try { raw0 = localStorage.getItem(KEY); if (raw0) doc = sanitize(JSON.parse(raw0)); } catch (e) { doc = null; bad0 = !!raw0; }
 doc ||= fromTemplate('r3'); commit(); fit();
-window.zhutu = { get doc() { return doc; }, load, fromTemplate, audit, setMode, ui: { ACT, toast, dlg, save, fileDialog, restore } };
+/* 畫面轉向後：平面重新置中，立體重新取景，工具列文字更新 */
+function refit() { if (mode === 'plan') fit(); else { fit.moved = 0; V3.size(); if (mode === 'orbit') V3.home(); } panels(); overlay(); }
+window.zhutu = { refit, get doc() { return doc; }, load, fromTemplate, audit, setMode, ui: { ACT, toast, dlg, save, fileDialog, restore } };
 boot(raw0, bad0);
 }
