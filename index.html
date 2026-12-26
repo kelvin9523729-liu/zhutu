@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>築圖 房屋繪圖</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12403a">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="築圖">
+<meta name="claude:search" content="房屋建築平面繪圖工具：畫牆、放門窗、擺家具，切換立體與走進室內，內建住宅、透天、貨櫃屋與辦公室範本，可檢查採光、家具擺放空間與尺寸，附風水尺標註與坪數換算，並可出圖。">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top">
+  <strong class="brand"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg><span>築圖</span></strong>
+  <input id="docname" aria-label="專案名稱" maxlength="40">
+  <div class="seg" id="modes" role="group" aria-label="檢視方式"><button data-mode="plan">平面</button><button data-mode="orbit">立體</button><button data-mode="walk">走進去看</button></div>
+  <div class="acts">
+    <button data-act="undo" title="復原 Ctrl+Z" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button data-act="redo" title="重做 Ctrl+Y" aria-label="重做"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button data-act="templates" class="txt">範本</button>
+    <button data-act="file" class="txt">檔案</button>
+    <button data-act="sheet" class="txt hot">出圖</button>
+  </div>
+</header>
+<nav id="tools" aria-label="繪圖工具"></nav>
+<aside id="lib">
+  <div class="tabs" id="libtabs"><button data-lib="furn">家具</button><button data-lib="open">門窗牆</button><button data-lib="style">風格屋頂</button></div>
+  <div id="libbody"></div>
+</aside>
+<main id="stage">
+  <svg id="plan" tabindex="0" aria-label="平面圖畫布"><defs><pattern id="gs" patternUnits="userSpaceOnUse"><path fill="none" stroke="#e9eeea"/></pattern><pattern id="gb" patternUnits="userSpaceOnUse"><path fill="none" stroke="#dbe3dd"/></pattern></defs><rect id="g1" width="100%" height="100%" fill="url(#gs)"/><rect id="g2" width="100%" height="100%" fill="url(#gb)"/><g id="world"></g><g id="over"></g></svg>
+  <div id="v3" hidden><div id="v3bar"></div><div id="pad" hidden></div><canvas id="mini" width="180" height="140" hidden></canvas></div>
+  <div id="floors"></div>
+  <div id="qbar" hidden></div>
+  <div id="zoom"><button data-act="zin" aria-label="放大">＋</button><button data-act="fit" aria-label="符合畫面">全圖</button><button data-act="zout" aria-label="縮小">－</button></div>
+  <section id="calc" aria-label="換算與風水尺" hidden></section>
+  <div id="toast" role="status"></div>
+</main>
+<aside id="side">
+  <div class="tabs" id="sidetabs"><button data-side="prop">屬性</button><button data-side="check">設計檢查</button><button data-side="qty">數量表</button></div>
+  <div id="sidebody"></div>
+</aside>
+<footer id="stat"><span id="hint"></span><span id="pos"></span><span id="sum"></span><button id="ver" data-act="version" title="版本紀錄"></button></footer>
+<div id="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M18.5 14.5v3M8 7a6 6 0 0 1 9-1.5M17.5 2.5v3.3h-3.3"/></svg><b>請把手機轉橫</b><p>橫式畫面較寬，畫圖和看立體都更清楚。<br>如果畫面沒有跟著轉，請先關閉手機的直向鎖定。</p><button class="go" hidden>轉成橫式</button><button class="no">先用直式</button></div>
+<dialog id="dlg"></dialog>
+<div id="printbox"></div>
+<input type="file" id="fjson" accept=".json,application/json" hidden><input type="file" id="fimg" accept="image/*" hidden>
+<script src="vendor/three.min.js"></script>
+<script src="js/version.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/cine.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "築圖 房屋繪圖",
+  "short_name": "築圖",
+  "description": "畫平面、擺家具、看立體的房屋繪圖工具，可離線使用。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#12403a",
+  "theme_color": "#12403a",
+  "categories": ["design", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
