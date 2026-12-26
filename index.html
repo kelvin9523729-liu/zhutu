@@ -47,12 +47,13 @@
   <div id="sidebody"></div>
 </aside>
 <footer id="stat"><span id="hint"></span><span id="pos"></span><span id="sum"></span><button id="ver" data-act="version" title="版本紀錄"></button></footer>
-<div id="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M18.5 14.5v3M8 7a6 6 0 0 1 9-1.5M17.5 2.5v3.3h-3.3"/></svg><b>請把手機轉橫</b><p>橫式畫面較寬，畫圖和看立體都更清楚。<br>如果畫面沒有跟著轉，請先關閉手機的直向鎖定。</p><button class="go" hidden>轉成橫式</button><button class="no">先用直式</button></div>
+<div id="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="11" width="20" height="10" rx="2"/><path d="M18.5 14.5v3M8 7a6 6 0 0 1 9-1.5M17.5 2.5v3.3h-3.3"/></svg><b>請把手機轉橫</b><p>橫式畫面較寬，畫圖和看立體都更清楚。<br>畫面沒有跟著轉也沒關係，按「翻轉成橫式」就可以。</p><button class="go" data-act="spin">翻轉成橫式</button><button class="no">先用直式</button></div>
 <dialog id="dlg"></dialog>
 <div id="printbox"></div>
 <input type="file" id="fjson" accept=".json,application/json" hidden><input type="file" id="fimg" accept="image/*" hidden>
 <script src="vendor/three.min.js"></script>
 <script src="js/version.js"></script>
+<script src="js/flip.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/rules.js"></script>
