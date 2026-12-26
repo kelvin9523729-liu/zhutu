@@ -38,11 +38,8 @@ const PWA = (() => {
     navigator.serviceWorker.ready.then(() => { ready = true; });
   }
   if (app() && navigator.storage && navigator.storage.persist) navigator.storage.persist(); // 請瀏覽器不要自動清掉圖面
-  /* 手機以橫式為主：直拿時提醒轉橫，或按「翻轉」把畫面轉 90 度 */
-  const turn = $('#turn'), hush = () => { turn.hidden = true; try { sessionStorage.setItem('zhutu.turn', '0'); } catch (e) { } };
-  try { turn.hidden = sessionStorage.getItem('zhutu.turn') === '0'; } catch (e) { }
-  ACT.spin = () => { const v = !Flip.on; hush(); Flip.set(v); $('#lib').classList.remove('open'); $('#side').classList.remove('open'); zhutu.refit(); toast(v ? '已翻轉成橫式，把手機往左轉就能看' : '已轉回直式'); };
-  turn.querySelector('.no').onclick = hush;
+  /* 手機預設直立，按左側「橫幅／直立」切換 */
+  ACT.spin = () => { const v = !Flip.on; Flip.set(v); $('#lib').classList.remove('open'); $('#side').classList.remove('open'); zhutu.refit(); toast(v ? '已切換成橫幅，把手機往左轉就能看' : '已切換成直立'); };
   addEventListener('orientationchange', () => setTimeout(zhutu.refit, 350)); // 轉向後重新對齊畫面
   return { box, get ready() { return ready; }, get ask() { return !!ask; } };
 })();
